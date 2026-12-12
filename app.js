@@ -444,14 +444,154 @@ function pickMime() {
 }
 $('makeBtn').addEventListener('click', async () => {
   if (!state.photos.length) return;
+  stopPreview();
+  stopTester();
+  cancelled = false;
+  $('overlay').hidden = false;
+  setProgress(0);
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  // 1순위: 한 장면씩 그려서 정상 mp4로 인코딩 (길이 정보가 정확히 들어감)
+  if (window.VideoEncoder && window.VideoFrame && window.Mp4Muxer) {
+    try {
+      const out = await encodeMp4();
+      $('overlay').hidden = true;
+      releaseWake();
+      if (out) showResult(out, 'video/mp4');
+      return;
+    } catch (err) {
+      console.warn('WebCodecs 인코딩 실패, 녹화 방식으로 바꿈', err);
+      if (cancelled) { $('overlay').hidden = true; releaseWake(); return; }
+    }
+  }
+  // 2순위: 예전 브라우저용 실시간 녹화
+  recordRealtime();
+});
+
+// ----- 정상 mp4 인코딩 (WebCodecs + mp4-muxer) -----
+const yieldUI = () => new Promise((r) => setTimeout(r, 0));
+async function pickVideoConfig(W, H) {
+  for (const codec of ['avc1.4d0028', 'avc1.42001f', 'avc1.640028', 'avc1.42e01f']) {
+    const cfg = { codec, width: W, height: H, bitrate: 5000000, framerate: FPS, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch (e) {}
+  }
+  return null;
+}
+async function pickAudioConfig() {
+  if (!window.AudioEncoder || !window.AudioData) return null;
+  const tries = [
+    { muxCodec: 'aac', cfg: { codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, bitrate: 128000 } },
+    { muxCodec: 'opus', cfg: { codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 } },
+  ];
+  for (const t of tries) {
+    try { if ((await AudioEncoder.isConfigSupported(t.cfg)).supported) return t; } catch (e) {}
+  }
+  return null;
+}
+async function renderBgmAudio(total, sampleRate) {
+  // 배경음악을 영상 길이에 맞춰 미리 만들어 둔다 (반복 + 처음 1초 커짐 + 마지막 3초 작아짐)
+  const m = currentMusic();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const buf = await (await fetch(`music/${m.id}.mp3`)).arrayBuffer();
+  const tmp = new AC();
+  const decoded = await new Promise((res, rej) => tmp.decodeAudioData(buf, res, rej));
+  tmp.close && tmp.close();
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(2, Math.ceil(total * sampleRate), sampleRate);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.loop = true;
+  const g = off.createGain();
+  g.gain.setValueAtTime(0, 0);
+  g.gain.linearRampToValueAtTime(1, Math.min(1, total / 2));
+  g.gain.setValueAtTime(1, Math.max(0, total - 3));
+  g.gain.linearRampToValueAtTime(0, total);
+  src.connect(g); g.connect(off.destination);
+  src.start(0);
+  return await off.startRendering();
+}
+async function encodeMp4() {
+  setCanvasSize();
+  const W = canvas.width, H = canvas.height;
+  const { total } = layout();
+  const vcfg = await pickVideoConfig(W, H);
+  if (!vcfg) throw new Error('no h264 encoder');
+  const music = currentMusic();
+  const acfg = music ? await pickAudioConfig() : null;
+  if (music && !acfg) throw new Error('no audio encoder');
+
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: { codec: 'avc', width: W, height: H, frameRate: FPS },
+    audio: acfg ? { codec: acfg.muxCodec, numberOfChannels: 2, sampleRate: acfg.cfg.sampleRate } : undefined,
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset',
+  });
+  let encErr = null;
+  const venc = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => { encErr = e; },
+  });
+  venc.configure(vcfg);
+
+  // 음악 먼저 인코딩 (진행률 0~10%)
+  if (acfg) {
+    const sr = acfg.cfg.sampleRate;
+    const audio = await renderBgmAudio(total, sr);
+    if (cancelled) return null;
+    const aenc = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: (e) => { encErr = e; },
+    });
+    aenc.configure(acfg.cfg);
+    const L = audio.getChannelData(0), R = audio.getChannelData(1);
+    const N = 4096;
+    for (let off = 0; off < audio.length; off += N) {
+      const n = Math.min(N, audio.length - off);
+      const data = new Float32Array(n * 2);
+      data.set(L.subarray(off, off + n), 0);
+      data.set(R.subarray(off, off + n), n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n,
+        numberOfChannels: 2, timestamp: Math.round(off / sr * 1e6), data });
+      aenc.encode(ad);
+      ad.close();
+      if (aenc.encodeQueueSize > 20) await yieldUI();
+    }
+    await aenc.flush();
+    aenc.close();
+    if (encErr) throw encErr;
+    setProgress(0.1);
+  }
+
+  // 영상: 한 장면(1/30초)씩 그려서 인코딩 (진행률 10~100%)
+  const frames = Math.ceil(total * FPS);
+  const base = acfg ? 0.1 : 0;
+  for (let f = 0; f < frames; f++) {
+    if (cancelled) { try { venc.close(); } catch (e) {} return null; }
+    if (encErr) throw encErr;
+    drawAt(f / FPS);
+    const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
+    vf.close();
+    while (venc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 5));
+    if (f % 10 === 0) { setProgress(base + (1 - base) * f / frames); await yieldUI(); }
+  }
+  await venc.flush();
+  venc.close();
+  if (encErr) throw encErr;
+  muxer.finalize();
+  setProgress(1);
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+// ----- 예전 방식: 실시간 녹화 (WebCodecs 가 없는 브라우저용) -----
+async function recordRealtime() {
   if (!window.MediaRecorder || !canvas.captureStream) {
+    $('overlay').hidden = true;
+    releaseWake();
     alert('이 인터넷 앱에서는 영상 만들기가 안 됩니다.\n크롬(Chrome)이나 사파리(Safari) 최신 버전으로 열어 주세요.');
     return;
   }
-  stopPreview();
-  stopTester();
   ensureAudio();
-  cancelled = false;
   const mime = pickMime();
   const stream = canvas.captureStream(FPS);
   if (currentMusic()) recDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
@@ -468,18 +608,14 @@ $('makeBtn').addEventListener('click', async () => {
     stream.getVideoTracks().forEach((tr) => tr.stop());
     if (cancelled) return;
     const type = recorder.mimeType || mime || 'video/webm';
-    const blob = new Blob(chunks, { type });
-    showResult(blob, type);
+    showResult(new Blob(chunks, { type }), type);
   };
-  $('overlay').hidden = false;
-  setProgress(0);
-  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   drawAt(0);
-  recorder.start(1000);
+  recorder.start();
   onFrame = (t, total) => setProgress(t / total);
   playbackDone = () => { onFrame = null; setTimeout(() => recorder && recorder.state !== 'inactive' && recorder.stop(), 300); };
   startPlayback(0);
-});
+}
 $('cancelBtn').addEventListener('click', () => {
   cancelled = true;
   playbackDone = null;
@@ -488,6 +624,7 @@ $('cancelBtn').addEventListener('click', () => {
   playing = false; cancelAnimationFrame(rafId); stopMusic();
   if (recorder && recorder.state !== 'inactive') recorder.stop();
   $('overlay').hidden = true;
+  releaseWake();
 });
 function setProgress(r) {
   const p = Math.round(clamp01(r) * 100);

@@ -38,3 +38,7 @@ Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
 (용량을 줄이기 위해 원본을 96kbps로 다시 압축했다.)
+
+## 사용한 라이브러리
+
+- [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT License, Copyright (c) 2023 Vanilagy) — 영상을 정상 mp4 파일로 묶는 데 사용
