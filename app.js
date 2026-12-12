@@ -100,11 +100,20 @@ function renderPhotos() {
   list.innerHTML = '';
   state.photos.forEach((p, i) => {
     const li = document.createElement('li');
-    li.className = 'photo-item';
+    li.className = 'photo-item' + (p.open ? ' open' : '');
     li.innerHTML = `
-      <img alt="${i + 1}번 사진">
+      <button type="button" class="p-summary" data-act="toggle" aria-expanded="${p.open ? 'true' : 'false'}">
+        <img class="p-thumb" alt="">
+        <span class="p-sum-text">
+          <span class="p-sum-title">${i + 1}번 사진</span>
+          <span class="p-sum-time"><b>${p.dur}초</b> · ${fmt(starts[i])}~${fmt(starts[i] + p.dur)}</span>
+          <span class="p-sum-cap"></span>
+        </span>
+        <span class="p-toggle">${p.open ? '접기 ▲' : '펼치기 ▼'}</span>
+      </button>
+      <div class="p-body">
+      <img class="p-big" alt="${i + 1}번 사진">
       <div>
-        <div class="p-head">${i + 1}번 사진</div>
         <div class="p-range">${fmt(starts[i])} 부터 ${fmt(starts[i] + p.dur)} 까지 보여요</div>
         <div class="p-row">
           <span>보이는 시간</span>
@@ -121,18 +130,29 @@ function renderPhotos() {
           <button type="button" class="small-btn" data-act="view">👁 이 사진 보기</button>
           <button type="button" class="small-btn del" data-act="del">✕ 빼기</button>
         </div>
+      </div>
       </div>`;
-    li.querySelector('img').src = p.thumb;
+    li.querySelector('.p-thumb').src = p.thumb;
+    li.querySelector('.p-big').src = p.thumb;
+    li.querySelector('.p-sum-cap').textContent = p.caption.trim() ? `“${p.caption.trim()}”` : '자막 없음';
     const ta = li.querySelector('.caption');
     ta.value = p.caption;
     ta.addEventListener('input', () => {
       p.caption = ta.value;
+      li.querySelector('.p-sum-cap').textContent = p.caption.trim() ? `“${p.caption.trim()}”` : '자막 없음';
       if (!playing) drawAt(layout().starts[state.photos.indexOf(p)] + p.dur / 2);
     });
     li.addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (!act) return;
       const idx = state.photos.indexOf(p);
+      if (act === 'toggle') {
+        p.open = !p.open;
+        renderPhotos();
+        const el = $('photoList').children[state.photos.indexOf(p)];
+        if (p.open && el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       if (act === 'minus') { p.dur = Math.max(MIN_DUR, p.dur - 1); }
       else if (act === 'plus') { p.dur = Math.min(MAX_DUR, p.dur + 1); }
       else if (act === 'up' && idx > 0) { [state.photos[idx - 1], state.photos[idx]] = [state.photos[idx], state.photos[idx - 1]]; }

@@ -78,9 +78,22 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
 
 /* 사진 목록 */
 .photo-list { list-style: none; padding: 0; margin: 0; }
-.photo-item { display: grid; grid-template-columns: 200px 1fr; gap: 18px; padding: 18px;
-  border: 2px solid var(--line); border-radius: 16px; margin-bottom: 16px; background: #fffdf9; }
-.photo-item img { width: 200px; height: 150px; object-fit: cover; border-radius: 12px; background: #ddd; }
+.photo-item { border: 2px solid var(--line); border-radius: 16px; margin-bottom: 12px; background: #fffdf9; overflow: hidden; }
+.photo-item.open { border-color: var(--main); border-width: 3px; }
+.p-summary { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border: 0;
+  background: transparent; font-family: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 88px; }
+.photo-item.open .p-summary { background: #e8f4ef; }
+.p-thumb { width: 84px; height: 64px; flex: none; object-fit: cover; border-radius: 10px; background: #ddd; }
+.p-sum-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.p-sum-title { font-size: 1.35rem; font-weight: bold; }
+.p-sum-time { font-size: 1.15rem; color: var(--main); }
+.p-sum-cap { font-size: 1.1rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-toggle { flex: none; font-size: 1.15rem; font-weight: bold; color: #fff; background: var(--main);
+  border-radius: 12px; padding: 10px 14px; }
+.photo-item.open .p-toggle { background: #fff; color: var(--main); border: 2px solid var(--main); }
+.p-body { display: none; grid-template-columns: 200px 1fr; gap: 18px; padding: 4px 18px 18px; }
+.photo-item.open .p-body { display: grid; }
+.p-big { width: 200px; height: 150px; object-fit: cover; border-radius: 12px; background: #ddd; }
 .p-head { font-size: 1.5rem; font-weight: bold; }
 .p-range { color: var(--main); font-size: 1.2rem; font-weight: bold; margin-bottom: 8px; }
 .p-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
@@ -149,8 +162,12 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
 
 @media (max-width: 640px) {
   html { font-size: 17px; }
-  .photo-item { grid-template-columns: 1fr; }
-  .photo-item img { width: 100%; height: 220px; }
+  .p-body { grid-template-columns: 1fr; padding: 4px 12px 14px; }
+  .p-big { width: 100%; height: 220px; object-fit: contain; background: #222; }
+  .p-thumb { width: 64px; height: 56px; }
+  .p-summary { gap: 10px; padding: 10px; }
+  .p-toggle { padding: 8px 10px; }
+  .p-actions .small-btn { flex: 1 1 45%; }
   .choice-row > span { width: 100%; }
   .big-btn { width: 100%; }
 }
