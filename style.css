@@ -126,6 +126,12 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
   border: 2px solid var(--accent); background: #fff8ec; color: #8a5300; border-radius: 12px; cursor: pointer; }
 .listen.playing { background: var(--accent); color: #fff; }
 .music-card.none { margin-top: 8px; }
+.music-body { display: none; padding: 0 14px 14px; }
+.music-fold.open .music-body { display: block; }
+.m-icon { width: 64px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; background: #fff3dd; border-radius: 10px; }
+.music-fold .p-sum-time { color: var(--sub); }
+.music-fold .p-sum-title { color: var(--main-dark); }
 
 /* 미리보기 */
 .choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -168,6 +174,14 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
   .p-summary { gap: 10px; padding: 10px; }
   .p-toggle { padding: 8px 10px; }
   .p-actions .small-btn { flex: 1 1 45%; }
+  .step { padding: 18px 12px; }
+  .music-body { padding: 0 8px 10px; }
+  .m-icon { width: 44px; height: 44px; font-size: 1.5rem; }
+  .music-card { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .music-card .check { width: 40px; height: 40px; }
+  .m-info { flex: 1 1 calc(100% - 60px); }
+  .listen { flex: 1 1 100%; min-height: 56px; }
+  .tab { font-size: 1.3rem; }
   .choice-row > span { width: 100%; }
   .big-btn { width: 100%; }
 }

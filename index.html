@@ -54,6 +54,16 @@
   <!-- ③ 음악 -->
   <section class="step">
     <h2><span class="num">3</span> 배경 음악 고르기</h2>
+    <div class="photo-item music-fold" id="musicFold">
+      <button type="button" class="p-summary" id="musicSummary" aria-expanded="false">
+        <span class="m-icon">🎵</span>
+        <span class="p-sum-text">
+          <span class="p-sum-time">고른 음악 · <span id="musicSumCat">잔잔한 노래</span></span>
+          <span class="p-sum-title" id="musicSumTitle">달빛 아래 피아노</span>
+        </span>
+        <span class="p-toggle" id="musicToggle">펼치기 ▼</span>
+      </button>
+      <div class="music-body" id="musicBody">
     <p class="hint">▶ 들어보기를 눌러 미리 들어 보고, 마음에 드는 곡을 누르세요.</p>
     <div class="tabs">
       <button type="button" class="tab active" data-cat="calm">🌿 잔잔한 노래</button>
@@ -62,6 +72,8 @@
     <ul id="musicList" class="music-list"></ul>
     <div class="music-card none" id="noMusic" role="button" tabindex="0">
       <span class="check">✓</span><span class="m-title">🔇 음악 없이 만들기</span>
+    </div>
+      </div>
     </div>
   </section>
 

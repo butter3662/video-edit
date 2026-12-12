@@ -612,7 +612,19 @@ function renderMusic() {
     ul.appendChild(li);
   }
   $('noMusic').classList.toggle('selected', !state.musicId);
+  const cur = currentMusic();
+  $('musicSumTitle').textContent = cur ? cur.title : '음악 없음';
+  $('musicSumCat').textContent = cur ? (cur.cat === 'calm' ? '잔잔한 노래' : '신나는 노래') : '';
 }
+$('musicSummary').addEventListener('click', () => {
+  const fold = $('musicFold');
+  const open = !fold.classList.contains('open');
+  fold.classList.toggle('open', open);
+  $('musicSummary').setAttribute('aria-expanded', String(open));
+  $('musicToggle').textContent = open ? '접기 ▲' : '펼치기 ▼';
+  if (!open && testerId) stopTester();
+  if (open) fold.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 let testerId = null;
 function toggleTester(id) {
   if (testerId === id && !tester.paused) { stopTester(); return; }
