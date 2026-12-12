@@ -161,9 +161,13 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
   border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.credits { max-width: 960px; margin: 10px auto 40px; padding: 16px 20px; font-size: 1rem; color: var(--sub); }
-.credits h2 { font-size: 1.3rem; color: var(--ink); }
-.credits ul { padding-left: 20px; }
+.credits { max-width: 960px; margin: 10px auto 40px; padding: 12px 20px; font-size: 0.62rem; line-height: 1.5; color: #777; }
+.credits h2 { font-size: 0.85rem; color: var(--sub); margin: 0 0 4px; }
+.credits p { margin: 0 0 6px; }
+.credits li { margin-bottom: 0 !important; }
+.credits ul { padding: 0; margin: 0; list-style: none; }
+.credits li { display: inline; }
+.credits li:not(:last-child)::after { content: " · "; }
 .credits li { margin-bottom: 4px; }
 
 @media (max-width: 640px) {

@@ -13,7 +13,7 @@
 
 모든 배경 음악은 Kevin MacLeod (incompetech.com)의 곡이며
 [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) 라이선스로 사용한다.
-한국어 제목은 분위기에 맞게 새로 붙인 이름이다. 음악을 넣은 영상 끝에는 출처 화면이 자동으로 들어간다.
+한국어 제목은 분위기에 맞게 새로 붙인 이름이다.
 
 | 파일 | 한국어 제목 | 원래 제목 |
 |---|---|---|

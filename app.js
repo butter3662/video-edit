@@ -4,7 +4,6 @@
 const TRANS = 1.0;      // 사진이 겹쳐 바뀌는 시간(초)
 const FADE_IN = 0.8;    // 처음 밝아지는 시간
 const FADE_OUT = 1.2;   // 마지막 어두워지는 시간
-const CREDIT_SEC = 4;   // 끝의 음악 출처 화면 길이
 const MIN_DUR = 2, MAX_DUR = 20;
 const FPS = 30;
 
@@ -39,7 +38,7 @@ function layout() {
   let t = 0;
   for (const p of state.photos) { starts.push(t); t += p.dur; }
   const photosEnd = t;
-  const total = photosEnd + (state.musicId && state.photos.length ? CREDIT_SEC : 0);
+  const total = photosEnd;
   return { starts, photosEnd, total };
 }
 function currentMusic() { return MUSIC.find((m) => m.id === state.musicId) || null; }
@@ -279,28 +278,6 @@ function roundRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawCredit(t, photosEnd, total) {
-  const W = canvas.width, H = canvas.height;
-  const m = currentMusic();
-  if (!m) return;
-  const a = clamp01((t - photosEnd) / 0.8) * clamp01((total - t) / 0.8);
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const u = Math.min(W, H);
-  const fam = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
-  ctx.font = `bold ${Math.round(u * 0.07)}px ${fam}`;
-  ctx.fillText(`♪ ${m.title}`, W / 2, H / 2 - u * 0.12);
-  ctx.font = `${Math.round(u * 0.042)}px ${fam}`;
-  ctx.fillStyle = '#ddd';
-  ctx.fillText(`Music: "${m.orig}" Kevin MacLeod (incompetech.com)`, W / 2, H / 2 + u * 0.01, W * 0.92);
-  ctx.fillText('Licensed under Creative Commons: By Attribution 4.0', W / 2, H / 2 + u * 0.08, W * 0.92);
-  ctx.fillText('creativecommons.org/licenses/by/4.0', W / 2, H / 2 + u * 0.15, W * 0.92);
-  ctx.restore();
-}
-
 function drawAt(t) {
   setCanvasSize();
   const W = canvas.width, H = canvas.height;
@@ -342,8 +319,6 @@ function drawAt(t) {
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
-  } else if (t < total) {
-    drawCredit(t, photosEnd, total);
   }
 }
 
@@ -820,7 +795,7 @@ window.addEventListener('beforeunload', (e) => {
 const cl = $('creditList');
 for (const m of MUSIC) {
   const li = document.createElement('li');
-  li.textContent = `${m.title} — "${m.orig}"${m.note ? ` (${m.note})` : ''} Kevin MacLeod (incompetech.com), CC BY 4.0`;
+  li.textContent = `${m.title}: "${m.orig}"${m.note ? ` (${m.note})` : ''}`;
   cl.appendChild(li);
 }
 
