@@ -791,14 +791,6 @@ window.addEventListener('beforeunload', (e) => {
   if (state.photos.length) { e.preventDefault(); e.returnValue = ''; }
 });
 
-// 출처 목록
-const cl = $('creditList');
-for (const m of MUSIC) {
-  const li = document.createElement('li');
-  li.textContent = `${m.title}: "${m.orig}"${m.note ? ` (${m.note})` : ''}`;
-  cl.appendChild(li);
-}
-
 renderMusic();
 renderPhotos();
 drawAt(0);
