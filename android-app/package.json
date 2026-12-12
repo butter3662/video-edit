@@ -1,0 +1,18 @@
+{
+  "name": "photo-video-app",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "copy-web": "rm -rf www && mkdir -p www && cp ../index.html ../style.css ../app.js ../music.js www/ && cp -r ../music www/",
+    "sync": "npm run copy-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

@@ -22,7 +22,9 @@ body {
   word-break: keep-all;
   -webkit-text-size-adjust: 100%;
 }
-.top { background: var(--main); color: #fff; text-align: center; padding: 28px 16px 22px; }
+.top { background: var(--main); color: #fff; text-align: center; padding: 28px 16px 22px;
+  padding-top: calc(28px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
+body { padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
 .top h1 { margin: 0; font-size: 2.2rem; }
 .lead { margin: 8px 0 0; font-size: 1.35rem; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }

@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.butter3662.photovideo",
+  "appName": "사진 영상 만들기",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

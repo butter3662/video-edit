@@ -494,12 +494,80 @@ function showResult(blob, type) {
   $('fmtHint').textContent = ext === 'mp4'
     ? '저장된 영상은 휴대폰 사진첩이나 컴퓨터의 다운로드 폴더에서 볼 수 있습니다.'
     : '이 영상은 webm 형식입니다. 휴대폰에서 잘 안 열리면 크롬 최신 버전이나 사파리로 다시 만들어 보세요.';
-  const file = new File([blob], name, { type });
-  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-  $('shareBtn').hidden = !canShare;
-  $('shareBtn').onclick = () => navigator.share({ files: [file], title: '사진 영상' }).catch(() => {});
+  if (isNativeApp()) {
+    // 안드로이드 앱: 갤러리에 저장 / 다른 앱으로 보내기
+    $('fmtHint').textContent = '저장하면 휴대폰 갤러리의 「사진영상」 앨범(Movies 폴더)에 들어갑니다.';
+    let cachedUri = null;
+    const ensureFile = async () => {
+      if (!cachedUri) cachedUri = await writeCacheFile(blob, name);
+      return cachedUri;
+    };
+    $('saveBtn').onclick = async (e) => {
+      e.preventDefault();
+      const btn = $('saveBtn');
+      btn.textContent = '저장하는 중…';
+      try {
+        const uri = await ensureFile();
+        await Capacitor.Plugins.VideoSaver.save({ path: uri, name, mime: type.split(';')[0] });
+        btn.textContent = '✅ 갤러리에 저장했습니다';
+      } catch (err) {
+        btn.textContent = '💾 영상 저장하기';
+        alert(String(err && err.message).includes('old_android')
+          ? '이 휴대폰은 바로 저장이 안 됩니다. 「보내기」로 카톡 나에게 보내기를 이용해 주세요.'
+          : '저장하지 못했습니다. 다시 한 번 눌러 주세요.');
+      }
+    };
+    $('shareBtn').hidden = false;
+    $('shareBtn').onclick = async () => {
+      try {
+        const uri = await ensureFile();
+        await Capacitor.Plugins.Share.share({ title: '사진 영상', files: [uri] });
+      } catch (err) { /* 사용자가 닫음 */ }
+    };
+  } else {
+    $('saveBtn').onclick = null;
+    // 공유할 때는 형식 뒤의 ;codecs=... 를 떼고, 파일 이름은 영문으로 (휴대폰 크롬이 거부하지 않게)
+    const plainType = type.split(';')[0].trim();
+    const shareName = `photo_video_${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.${ext}`;
+    const file = new File([blob], shareName, { type: plainType });
+    const canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+    $('shareBtn').hidden = !canShare;
+    $('shareBtn').onclick = async () => {
+      try {
+        await navigator.share({ files: [file] });
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // 보내기 창을 그냥 닫은 경우
+        alert('이 휴대폰에서는 바로 보내기가 안 됩니다.\n「영상 저장하기」를 누른 뒤, 카카오톡에서 갤러리의 영상을 골라 보내 주세요.');
+      }
+    };
+  }
+  $('saveBtn').textContent = '💾 영상 저장하기';
   $('result').hidden = false;
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== 안드로이드 앱 지원 =====
+function isNativeApp() {
+  return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+}
+async function writeCacheFile(blob, name) {
+  // 영상 파일을 조금씩 잘라 앱 캐시에 쓴다 (3의 배수 크기로 잘라야 base64가 이어 붙는다)
+  const FS = Capacitor.Plugins.Filesystem;
+  const CHUNK = 3 * 1024 * 1024;
+  const path = 'video_out_' + name.replace(/[^\w.]/g, '_');
+  const toB64 = (b) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || '');
+    r.onerror = rej;
+    r.readAsDataURL(b);
+  });
+  for (let off = 0; off < blob.size; off += CHUNK) {
+    const data = await toB64(blob.slice(off, off + CHUNK));
+    if (off === 0) await FS.writeFile({ path, data, directory: 'CACHE' });
+    else await FS.appendFile({ path, data, directory: 'CACHE' });
+  }
+  const { uri } = await FS.getUri({ path, directory: 'CACHE' });
+  return uri;
 }
 
 // ===== 음악 목록 =====
