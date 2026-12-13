@@ -91,7 +91,7 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
 .p-toggle { flex: none; font-size: 1.15rem; font-weight: bold; color: #fff; background: var(--main);
   border-radius: 12px; padding: 10px 14px; }
 .photo-item.open .p-toggle { background: #fff; color: var(--main); border: 2px solid var(--main); }
-.p-body { display: none; grid-template-columns: 200px 1fr; gap: 18px; padding: 4px 18px 18px; }
+.p-body { display: none; grid-template-columns: 260px 1fr; gap: 18px; padding: 4px 18px 18px; }
 .photo-item.open .p-body { display: grid; }
 .p-big { width: 200px; height: 150px; object-fit: cover; border-radius: 12px; background: #ddd; }
 .p-head { font-size: 1.5rem; font-weight: bold; }
@@ -180,4 +180,34 @@ button:focus-visible, .music-card:focus-visible, a:focus-visible { outline: 4px 
   .tab { font-size: 1.3rem; }
   .choice-row > span { width: 100%; }
   .big-btn { width: 100%; }
+}
+
+/* 한 화면 여러 사진 */
+.top-hint { margin: -6px 0 14px; }
+.p-thumbs { width: 84px; height: 64px; flex: none; display: grid; gap: 2px; border-radius: 10px; overflow: hidden; background: #ddd; }
+.p-thumbs.multi { grid-template-columns: 1fr 1fr; }
+.p-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.p-sum-time small { font-size: 1em; font-weight: bold; color: #b36b00; }
+.p-pics { display: flex; flex-direction: column; gap: 10px; }
+.p-pic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.p-pic:only-child { grid-column: 1 / -1; }
+.p-pic:only-child img { height: 190px; object-fit: contain; }
+.p-pic { display: flex; flex-direction: column; gap: 6px; }
+.p-pic img { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; background: #222; }
+.p-pic .split { min-height: 48px; font-size: 1.05rem; }
+.merge { border-color: var(--main); color: var(--main); background: #eef6f3; }
+.merge-hint { margin: 0; font-size: 1rem; color: var(--sub); }
+/* 글씨체 */
+.font-card { min-height: 92px; }
+.f-sample { display: block; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.size-row { margin: 4px 0 0; }
+.m-icon { font-weight: bold; color: #8a5300; }
+@media (max-width: 640px) {
+  .p-thumbs { width: 64px; height: 56px; }
+  .p-sum-title { font-size: 1.25rem; }
+  .p-sum-time .range { display: none; }
+  .p-pic-grid { grid-template-columns: 1fr 1fr; }
+  .p-pic img { height: 120px; }
+  .font-card .m-info { flex: 1 1 calc(100% - 60px); }
+  .size-row .choice { flex: 1; }
 }

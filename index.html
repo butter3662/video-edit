@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사진으로 영상 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&family=Nanum+Myeongjo:wght@700&family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&family=Gaegu:wght@700&family=Jua&family=Do+Hyeon&family=Black+Han+Sans&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,6 +28,7 @@
   <!-- ② 순서·시간·자막 -->
   <section class="step">
     <h2><span class="num">2</span> 사진마다 시간과 자막 정하기</h2>
+    <p class="hint top-hint">사진 칸을 펼치면 시간·자막을 바꾸고, <b>한 화면에 사진 여러 장</b>을 함께 넣을 수 있습니다.</p>
     <div id="emptyMsg" class="empty">아직 사진이 없습니다.<br>위의 <b>＋ 사진 넣기</b>를 눌러 주세요.</div>
 
     <div id="photoTools" hidden>
@@ -53,7 +57,27 @@
 
   <!-- ③ 음악 -->
   <section class="step">
-    <h2><span class="num">3</span> 배경 음악 고르기</h2>
+    <h2><span class="num">3</span> 글씨체와 음악 고르기</h2>
+    <div class="photo-item music-fold" id="fontFold">
+      <button type="button" class="p-summary" id="fontSummary" aria-expanded="false">
+        <span class="m-icon">가</span>
+        <span class="p-sum-text">
+          <span class="p-sum-time">글씨체 · <span id="fontSumSize">크게</span></span>
+          <span class="p-sum-title" id="fontSumTitle">또박또박 고딕</span>
+        </span>
+        <span class="p-toggle" id="fontToggle">펼치기 ▼</span>
+      </button>
+      <div class="music-body">
+        <div class="choice-row size-row">
+          <span>글씨 크기:</span>
+          <button type="button" class="choice" data-fsize="m">보통</button>
+          <button type="button" class="choice active" data-fsize="l">크게</button>
+          <button type="button" class="choice" data-fsize="xl">아주 크게</button>
+        </div>
+        <p class="hint">마음에 드는 글씨체를 누르세요. 모든 자막에 똑같이 적용됩니다.</p>
+        <ul id="fontList" class="music-list font-list"></ul>
+      </div>
+    </div>
     <div class="photo-item music-fold" id="musicFold">
       <button type="button" class="p-summary" id="musicSummary" aria-expanded="false">
         <span class="m-icon">🎵</span>

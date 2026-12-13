@@ -8,13 +8,32 @@ const MIN_DUR = 2, MAX_DUR = 20;
 const FPS = 30;
 
 const state = {
-  photos: [],          // {id, img, bg, thumb, dur, caption}
+  photos: [],          // 화면 목록: {id, pics:[{img,bg,thumb}], dur, caption, open}
   musicId: 'calm01',
   cat: 'calm',
   orient: 'land',
   zoom: true,
   allDur: 4,
+  font: 'noto',
+  fontSize: 'l',
 };
+const MAX_PICS = 4;   // 한 화면에 넣을 수 있는 사진 수
+
+// 자막 글씨체 (구글 웹폰트)
+const FONTS = [
+  { id: 'noto',   name: '또박또박 고딕 (기본)', family: 'Noto Sans KR',    weight: 700, scale: 1 },
+  { id: 'myeong', name: '단정한 명조',          family: 'Nanum Myeongjo',  weight: 700, scale: 1 },
+  { id: 'gowun',  name: '고운 바탕',            family: 'Gowun Batang',    weight: 700, scale: 1 },
+  { id: 'pen',    name: '붓펜 손글씨',          family: 'Nanum Pen Script', weight: 400, scale: 1.35 },
+  { id: 'gaegu',  name: '귀여운 손글씨',        family: 'Gaegu',           weight: 700, scale: 1.15 },
+  { id: 'jua',    name: '동글동글 글씨',        family: 'Jua',             weight: 400, scale: 1 },
+  { id: 'dohyeon',name: '반듯한 굵은 글씨',     family: 'Do Hyeon',        weight: 400, scale: 1.05 },
+  { id: 'blackhan',name: '아주 굵은 글씨',      family: 'Black Han Sans',  weight: 400, scale: 1 },
+];
+const FONT_SIZES = { m: { name: '보통', k: 0.8 }, l: { name: '크게', k: 1 }, xl: { name: '아주 크게', k: 1.25 } };
+const FALLBACK_FONT = '"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+function curFont() { return FONTS.find((f) => f.id === state.font) || FONTS[0]; }
+function fontCss(f, px) { return `${f.weight} ${px}px "${f.family}",${FALLBACK_FONT}`; }
 let nextId = 1;
 
 const $ = (id) => document.getElementById(id);
@@ -80,7 +99,7 @@ async function addFiles(files) {
       th.width = Math.round(w * ts); th.height = Math.round(h * ts);
       th.getContext('2d').drawImage(img, 0, 0, th.width, th.height);
       URL.revokeObjectURL(url);
-      state.photos.push({ id: nextId++, img, bg, thumb: th.toDataURL('image/jpeg', 0.8), dur: state.allDur, caption: '' });
+      state.photos.push({ id: nextId++, pics: [{ img, bg, thumb: th.toDataURL('image/jpeg', 0.8) }], dur: state.allDur, caption: '' });
     } catch (e) { failed++; }
   }
   $('loading').hidden = true;
@@ -102,16 +121,24 @@ function renderPhotos() {
     li.className = 'photo-item' + (p.open ? ' open' : '');
     li.innerHTML = `
       <button type="button" class="p-summary" data-act="toggle" aria-expanded="${p.open ? 'true' : 'false'}">
-        <img class="p-thumb" alt="">
+        <span class="p-thumbs"></span>
         <span class="p-sum-text">
-          <span class="p-sum-title">${i + 1}번 사진</span>
-          <span class="p-sum-time"><b>${p.dur}초</b> · ${fmt(starts[i])}~${fmt(starts[i] + p.dur)}</span>
+          <span class="p-sum-title">${i + 1}번 ${p.pics.length > 1 ? '화면' : '사진'}</span>
+          <span class="p-sum-time"><b>${p.dur}초</b>${p.pics.length > 1 ? ` · <small>사진 ${p.pics.length}장</small>` : ''}<span class="range"> · ${fmt(starts[i])}~${fmt(starts[i] + p.dur)}</span></span>
           <span class="p-sum-cap"></span>
         </span>
         <span class="p-toggle">${p.open ? '접기 ▲' : '펼치기 ▼'}</span>
       </button>
       <div class="p-body">
-      <img class="p-big" alt="${i + 1}번 사진">
+      <div class="p-pics">
+        <div class="p-pic-grid"></div>
+        <button type="button" class="small-btn merge" data-act="merge"
+          ${i === state.photos.length - 1 || p.pics.length + state.photos[Math.min(i + 1, state.photos.length - 1)].pics.length > MAX_PICS ? 'disabled' : ''}>
+          ＋ 다음 사진도 이 화면에 같이 넣기</button>
+        <p class="merge-hint">${i === state.photos.length - 1 ? '마지막 칸이라 합칠 다음 사진이 없습니다.'
+          : p.pics.length >= MAX_PICS ? `한 화면에는 사진을 ${MAX_PICS}장까지 넣을 수 있습니다.`
+          : '누르면 바로 아래 칸의 사진이 이 화면에 함께 나옵니다.'}</p>
+      </div>
       <div>
         <div class="p-range">${fmt(starts[i])} 부터 ${fmt(starts[i] + p.dur)} 까지 보여요</div>
         <div class="p-row">
@@ -126,13 +153,23 @@ function renderPhotos() {
         <div class="p-actions">
           <button type="button" class="small-btn" data-act="up" ${i === 0 ? 'disabled' : ''}>▲ 앞으로</button>
           <button type="button" class="small-btn" data-act="down" ${i === state.photos.length - 1 ? 'disabled' : ''}>▼ 뒤로</button>
-          <button type="button" class="small-btn" data-act="view">👁 이 사진 보기</button>
+          <button type="button" class="small-btn" data-act="view">👁 이 화면 보기</button>
           <button type="button" class="small-btn del" data-act="del">✕ 빼기</button>
         </div>
       </div>
       </div>`;
-    li.querySelector('.p-thumb').src = p.thumb;
-    li.querySelector('.p-big').src = p.thumb;
+    const thumbs = li.querySelector('.p-thumbs');
+    thumbs.classList.toggle('multi', p.pics.length > 1);
+    p.pics.forEach((pic) => { const im = document.createElement('img'); im.src = pic.thumb; im.alt = ''; thumbs.appendChild(im); });
+    const grid = li.querySelector('.p-pic-grid');
+    p.pics.forEach((pic, k) => {
+      const box = document.createElement('div');
+      box.className = 'p-pic';
+      box.innerHTML = `<img alt="${k + 1}번째 사진">` +
+        (p.pics.length > 1 ? `<button type="button" class="small-btn split" data-act="split" data-k="${k}">↓ 따로 빼기</button>` : '');
+      box.querySelector('img').src = pic.thumb;
+      grid.appendChild(box);
+    });
     li.querySelector('.p-sum-cap').textContent = p.caption.trim() ? `“${p.caption.trim()}”` : '자막 없음';
     const ta = li.querySelector('.caption');
     ta.value = p.caption;
@@ -157,8 +194,19 @@ function renderPhotos() {
       else if (act === 'up' && idx > 0) { [state.photos[idx - 1], state.photos[idx]] = [state.photos[idx], state.photos[idx - 1]]; }
       else if (act === 'down' && idx < state.photos.length - 1) { [state.photos[idx + 1], state.photos[idx]] = [state.photos[idx], state.photos[idx + 1]]; }
       else if (act === 'del') {
-        if (!confirm(`${idx + 1}번 사진을 뺄까요?`)) return;
+        if (!confirm(p.pics.length > 1 ? `${idx + 1}번 화면(사진 ${p.pics.length}장)을 뺄까요?` : `${idx + 1}번 사진을 뺄까요?`)) return;
         state.photos.splice(idx, 1);
+      } else if (act === 'merge') {
+        const next = state.photos[idx + 1];
+        if (!next || p.pics.length + next.pics.length > MAX_PICS) return;
+        p.pics.push(...next.pics);
+        if (!p.caption.trim() && next.caption.trim()) p.caption = next.caption;
+        state.photos.splice(idx + 1, 1);
+      } else if (act === 'split') {
+        const k = +e.target.closest('[data-act]').dataset.k;
+        if (p.pics.length < 2) return;
+        const [pic] = p.pics.splice(k, 1);
+        state.photos.splice(idx + 1, 0, { id: nextId++, pics: [pic], dur: p.dur, caption: '' });
       } else if (act === 'view') {
         stopPreview();
         const t = layout().starts[idx] + p.dur / 2;
@@ -185,8 +233,8 @@ function renderTimeline() {
     const d = document.createElement('div');
     d.className = 'seg';
     d.style.flex = `${p.dur} 1 0`;
-    d.style.backgroundImage = `url(${p.thumb})`;
-    d.innerHTML = `<b>${i + 1}</b><span>${p.dur}초</span>`;
+    d.style.backgroundImage = `url(${p.pics[0].thumb})`;
+    d.innerHTML = `<b>${i + 1}${p.pics.length > 1 ? ` ·${p.pics.length}장` : ''}</b><span>${p.dur}초</span>`;
     tl.appendChild(d);
   });
 }
@@ -198,28 +246,60 @@ function setCanvasSize() {
 }
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
+// 한 화면 안 사진 칸 나누기 (사진 수와 화면 모양에 따라 자동)
+function cellRects(n, W, H) {
+  const g = Math.round(Math.min(W, H) * 0.018);
+  const land = W >= H;
+  const iw = W - g * 2, ih = H - g * 2;
+  const R = (x, y, w, h) => ({ x: g + x, y: g + y, w, h });
+  if (n === 2) return land
+    ? [R(0, 0, (iw - g) / 2, ih), R((iw + g) / 2, 0, (iw - g) / 2, ih)]
+    : [R(0, 0, iw, (ih - g) / 2), R(0, (ih + g) / 2, iw, (ih - g) / 2)];
+  if (n === 3) return land
+    ? [R(0, 0, (iw - g) / 2, ih), R((iw + g) / 2, 0, (iw - g) / 2, (ih - g) / 2), R((iw + g) / 2, (ih + g) / 2, (iw - g) / 2, (ih - g) / 2)]
+    : [R(0, 0, iw, (ih - g) / 2), R(0, (ih + g) / 2, (iw - g) / 2, (ih - g) / 2), R((iw + g) / 2, (ih + g) / 2, (iw - g) / 2, (ih - g) / 2)];
+  const cw = (iw - g) / 2, ch = (ih - g) / 2;
+  return [R(0, 0, cw, ch), R(cw + g, 0, cw, ch), R(0, ch + g, cw, ch), R(cw + g, ch + g, cw, ch)];
+}
+
 function drawPhoto(p, idx, t, start, alpha) {
   const W = canvas.width, H = canvas.height;
-  // 이 사진이 화면에 있는 구간 (겹치는 시간 포함)
+  // 이 화면이 보이는 구간 (겹치는 시간 포함)
   const v0 = start - TRANS / 2, v1 = start + p.dur + TRANS / 2;
   const prog = clamp01((t - v0) / (v1 - v0));
   const z = state.zoom ? 1 + 0.07 * prog : 1;
   const dir = idx % 2 === 0 ? 1 : -1;
+  const first = p.pics[0];
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  // 흐린 배경
-  const bs = Math.max(W / p.bg.width, H / p.bg.height) * 1.15;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(p.bg, (W - p.bg.width * bs) / 2, (H - p.bg.height * bs) / 2, p.bg.width * bs, p.bg.height * bs);
+  // 흐린 배경 (첫 사진)
+  const bs = Math.max(W / first.bg.width, H / first.bg.height) * 1.15;
+  ctx.drawImage(first.bg, (W - first.bg.width * bs) / 2, (H - first.bg.height * bs) / 2, first.bg.width * bs, first.bg.height * bs);
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(0, 0, W, H);
-  // 사진 (잘리지 않게 화면에 맞춤)
-  const s = Math.min(W / p.img.width, H / p.img.height) * z;
-  const w = p.img.width * s, h = p.img.height * s;
-  const pan = state.zoom ? dir * (prog - 0.5) * W * 0.015 : 0;
-  ctx.drawImage(p.img, (W - w) / 2 + pan, (H - h) / 2, w, h);
+  if (p.pics.length === 1) {
+    // 한 장: 잘리지 않게 화면에 맞춤
+    const s = Math.min(W / first.img.width, H / first.img.height) * z;
+    const w = first.img.width * s, h = first.img.height * s;
+    const pan = state.zoom ? dir * (prog - 0.5) * W * 0.015 : 0;
+    ctx.drawImage(first.img, (W - w) / 2 + pan, (H - h) / 2, w, h);
+  } else {
+    // 여러 장: 칸마다 꽉 채워서 (가장자리는 조금 잘림)
+    const rects = cellRects(p.pics.length, W, H);
+    p.pics.forEach((pic, k) => {
+      const r = rects[k];
+      ctx.save();
+      roundRect(r.x, r.y, r.w, r.h, Math.min(r.w, r.h) * 0.03);
+      ctx.clip();
+      const s = Math.max(r.w / pic.img.width, r.h / pic.img.height) * z;
+      const w = pic.img.width * s, h = pic.img.height * s;
+      ctx.drawImage(pic.img, r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
+      ctx.restore();
+    });
+  }
   // 자막
   if (p.caption.trim()) drawCaption(p.caption.trim());
   ctx.restore();
@@ -250,8 +330,10 @@ function wrapText(text, maxW) {
 
 function drawCaption(text) {
   const W = canvas.width, H = canvas.height;
-  const fs = Math.round(Math.min(W, H) * (state.orient === 'land' ? 0.075 : 0.068));
-  ctx.font = `bold ${fs}px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif`;
+  const f = curFont();
+  const fs = Math.round(Math.min(W, H) * (state.orient === 'land' ? 0.075 : 0.068) * FONT_SIZES[state.fontSize].k * f.scale);
+  ctx.font = fontCss(f, fs);
+  requestFontGlyphs(text);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   let lines = wrapText(text, W * 0.86);
@@ -267,6 +349,24 @@ function drawCaption(text) {
   ctx.fill();
   ctx.fillStyle = '#fff';
   lines.forEach((l, i) => ctx.fillText(l, W / 2, top + fs * 0.35 + lh * (i + 0.5)));
+}
+// 자막에 쓴 글자가 들어 있는 글꼴 조각을 미리 받아 둔다 (받으면 다시 그림)
+const fontReq = new Set();
+function requestFontGlyphs(text) {
+  if (!document.fonts) return;
+  const f = curFont();
+  const key = f.id + '|' + text;
+  if (fontReq.has(key)) return;
+  fontReq.add(key);
+  document.fonts.load(fontCss(f, 40), text).then(() => { if (!playing) drawAt(+$('seek').value); }).catch(() => {});
+}
+async function ensureFontsReady() {
+  if (!document.fonts) return;
+  const f = curFont();
+  const text = state.photos.map((p) => p.caption).join('') || '가';
+  try {
+    await Promise.race([document.fonts.load(fontCss(f, 40), text), new Promise((r) => setTimeout(r, 8000))]);
+  } catch (e) {}
 }
 function roundRect(x, y, w, h, r) {
   ctx.beginPath();
@@ -368,6 +468,7 @@ function loop() {
 }
 async function startPlayback(from) {
   ensureAudio();
+  await ensureFontsReady();
   stopTester();
   if (gainNode) gainNode.gain.value = 0;
   await startMusicAt(from);
@@ -485,6 +586,7 @@ async function renderBgmAudio(total, sampleRate) {
   return await off.startRendering();
 }
 async function encodeMp4() {
+  await ensureFontsReady();
   setCanvasSize();
   const W = canvas.width, H = canvas.height;
   const { total } = layout();
@@ -702,6 +804,53 @@ async function writeCacheFile(blob, name) {
   return uri;
 }
 
+// ===== 글씨체 고르기 =====
+function renderFonts() {
+  const ul = $('fontList');
+  ul.innerHTML = '';
+  for (const f of FONTS) {
+    const li = document.createElement('li');
+    li.className = 'music-card font-card' + (state.font === f.id ? ' selected' : '');
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.innerHTML = `<span class="check">✓</span><div class="m-info"><span class="f-sample"></span><span class="m-sub"></span></div>`;
+    const sample = li.querySelector('.f-sample');
+    sample.textContent = '우리 가족 행복한 하루';
+    sample.style.fontFamily = `"${f.family}",${FALLBACK_FONT}`;
+    sample.style.fontWeight = f.weight;
+    sample.style.fontSize = `${1.6 * f.scale}rem`;
+    li.querySelector('.m-sub').textContent = f.name;
+    const pick = () => { state.font = f.id; renderFonts(); if (!playing) drawAt(+$('seek').value); };
+    li.addEventListener('click', pick);
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    ul.appendChild(li);
+  }
+  document.querySelectorAll('[data-fsize]').forEach((b) => b.classList.toggle('active', b.dataset.fsize === state.fontSize));
+  const f = curFont();
+  const st = $('fontSumTitle');
+  st.textContent = f.name.replace(' (기본)', '');
+  st.style.fontFamily = `"${f.family}",${FALLBACK_FONT}`;
+  st.style.fontWeight = f.weight;
+  $('fontSumSize').textContent = FONT_SIZES[state.fontSize].name;
+}
+document.querySelectorAll('[data-fsize]').forEach((b) => b.addEventListener('click', () => {
+  state.fontSize = b.dataset.fsize;
+  renderFonts();
+  if (!playing) drawAt(+$('seek').value);
+}));
+function setupFold(foldId, btnId, toggleId, onClose) {
+  $(btnId).addEventListener('click', () => {
+    const fold = $(foldId);
+    const open = !fold.classList.contains('open');
+    fold.classList.toggle('open', open);
+    $(btnId).setAttribute('aria-expanded', String(open));
+    $(toggleId).textContent = open ? '접기 ▲' : '펼치기 ▼';
+    if (!open && onClose) onClose();
+    if (open) fold.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+setupFold('fontFold', 'fontSummary', 'fontToggle');
+
 // ===== 음악 목록 =====
 function renderMusic() {
   const ul = $('musicList');
@@ -728,15 +877,7 @@ function renderMusic() {
   $('musicSumTitle').textContent = cur ? cur.title : '음악 없음';
   $('musicSumCat').textContent = cur ? (cur.cat === 'calm' ? '잔잔한 노래' : '신나는 노래') : '';
 }
-$('musicSummary').addEventListener('click', () => {
-  const fold = $('musicFold');
-  const open = !fold.classList.contains('open');
-  fold.classList.toggle('open', open);
-  $('musicSummary').setAttribute('aria-expanded', String(open));
-  $('musicToggle').textContent = open ? '접기 ▲' : '펼치기 ▼';
-  if (!open && testerId) stopTester();
-  if (open) fold.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+setupFold('musicFold', 'musicSummary', 'musicToggle', () => { if (testerId) stopTester(); });
 let testerId = null;
 function toggleTester(id) {
   if (testerId === id && !tester.paused) { stopTester(); return; }
@@ -791,6 +932,7 @@ window.addEventListener('beforeunload', (e) => {
   if (state.photos.length) { e.preventDefault(); e.returnValue = ''; }
 });
 
+renderFonts();
 renderMusic();
 renderPhotos();
 drawAt(0);
